@@ -1,0 +1,17 @@
+# Certificates (generated, contain private keys)
+certs/*.crt
+certs/*.key
+certs/*.srl
+
+# UI
+ui/node_modules/
+ui/dist/
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
