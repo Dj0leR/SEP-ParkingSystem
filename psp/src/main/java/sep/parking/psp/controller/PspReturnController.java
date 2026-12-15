@@ -6,12 +6,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import sep.parking.psp.model.Transaction;
-import sep.parking.psp.model.TransactionStatus;
 import sep.parking.psp.service.PaymentService;
 
 /**
  * Browser returns here from bank after card form submission.
- * Checks transaction status and redirects to merchant's SUCCESS/FAILED/ERROR URL.
+ * The bank sends the callback synchronously before redirecting,
+ * so the transaction status is already updated when the browser arrives.
  */
 @Controller
 @RequestMapping("/return")

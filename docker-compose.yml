@@ -85,7 +85,7 @@ services:
       DATABASE_URL: jdbc:postgresql://db:5432/bank
       DATABASE_USER: bank
       DATABASE_PASSWORD: bank
-      BANK_BASE_URL: https://localhost:8000
+      BANK_BASE_URL: https://localhost:9443
       PSP_CALLBACK_URL: https://psp:8000/api/bank-callback
     volumes:
       - ./certs:/certs:ro

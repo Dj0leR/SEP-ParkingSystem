@@ -40,13 +40,4 @@ public class BankApiClient {
         return mtls.postForObject(bankUrl + "/api/card-payment", request, BankCardPaymentResponse.class);
     }
 
-    @SuppressWarnings("unchecked")
-    public java.util.Map<String, Object> getCardTransaction(String paymentId) {
-        return mtls.getForObject(bankUrl + "/api/card-payment/" + paymentId, java.util.Map.class);
-    }
-
-    @SuppressWarnings("unchecked")
-    public java.util.Map<String, Object> submitCardPayment(String paymentId, java.util.Map<String, String> cardData) {
-        return mtls.postForObject(bankUrl + "/api/card-payment/" + paymentId + "/submit", cardData, java.util.Map.class);
-    }
 }

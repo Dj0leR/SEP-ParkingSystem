@@ -77,7 +77,7 @@ public class CardPaymentService {
                         "Unknown or inactive merchant: " + request.merchantId()));
 
         String paymentId = UUID.randomUUID().toString();
-        String paymentUrl = baseUrl + "/card-form/" + paymentId;
+        String paymentUrl = baseUrl + "/pay/" + paymentId;
         OffsetDateTime expiresAt = OffsetDateTime.now().plusMinutes(expiryMinutes);
 
         CardTransaction tx = new CardTransaction(

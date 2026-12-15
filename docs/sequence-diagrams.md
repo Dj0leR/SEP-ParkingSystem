@@ -20,16 +20,19 @@ sequenceDiagram
     PSP->>BANK: Payment request [mTLS] (MERCHANT_ID, AMOUNT, STAN)
     BANK->>BANK: Validates PSP certificate and MERCHANT_ID
     BANK-->>PSP: PAYMENT_URL, PAYMENT_ID
+    PSP-->>Buyer: Redirect to bank's PAYMENT_URL
 
-    Buyer->>PSP: Opens card form (proxied from bank)
-    Buyer->>PSP: Enters PAN, CVV, name, expiry date
-    PSP->>BANK: Submits card data [mTLS]
+    Buyer->>BANK: Opens card form (on bank's site)
+    Buyer->>BANK: Enters PAN, CVV, name, expiry date
     BANK->>BANK: Luhn validation, card check, reserve funds
-    BANK-->>PSP: SUCCESS
-    BANK->>PSP: Async callback (STAN, SUCCESS, GLOBAL_TRANSACTION_ID)
-    PSP->>PS: Async notification (ORDER_ID, SUCCESS)
+    BANK->>PSP: Callback [sync] (STAN, SUCCESS, GLOBAL_TRANSACTION_ID)
+    PSP->>PSP: Updates transaction status to SUCCESS
+    PSP-)PS: Async notification (ORDER_ID, SUCCESS)
     PS->>PS: Activates session (ACTIVE, sets start/end time)
+    PSP-->>BANK: 200 OK
+    BANK-->>Buyer: Redirect to PSP /return/{paymentId}
 
+    Buyer->>PSP: GET /return/{paymentId}
     PSP-->>Buyer: Redirect to SUCCESS_URL
     Buyer->>PS: Sees payment success message
 ```
@@ -43,19 +46,20 @@ sequenceDiagram
     participant PSP as PSP
     participant BANK as Bank
 
-    Note over Buyer,BANK: Session created, buyer is on card form (on PSP)
+    Note over Buyer,BANK: Session created, buyer is on card form (on bank's site)
 
-    Buyer->>PSP: Enters card data
-    PSP->>BANK: Submits card data [mTLS]
+    Buyer->>BANK: Enters card data
 
     alt Luhn validation fails
-        BANK-->>PSP: Error (invalid card number)
-        PSP-->>Buyer: Re-renders form with error
+        BANK-->>Buyer: Re-renders form with error
     else Invalid card or insufficient funds
-        BANK-->>PSP: FAILED
-        BANK->>PSP: Async callback (STAN, FAILED)
-        PSP->>PS: Async notification (ORDER_ID, FAILED)
+        BANK->>PSP: Callback [sync] (STAN, FAILED)
+        PSP->>PSP: Updates transaction status to FAILED
+        PSP-)PS: Async notification (ORDER_ID, FAILED)
         PS->>PS: Cancels session (CANCELLED)
+        PSP-->>BANK: 200 OK
+        BANK-->>Buyer: Redirect to PSP /return/{paymentId}
+        Buyer->>PSP: GET /return/{paymentId}
         PSP-->>Buyer: Redirect to FAILED_URL
         Buyer->>PS: Sees payment failed message
     end

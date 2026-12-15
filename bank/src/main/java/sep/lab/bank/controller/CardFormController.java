@@ -17,9 +17,12 @@ import sep.lab.bank.service.CardPaymentService;
 public class CardFormController {
 
     private final CardPaymentService service;
+    private final String pspReturnBaseUrl;
 
-    public CardFormController(CardPaymentService service) {
+    public CardFormController(CardPaymentService service,
+                              @org.springframework.beans.factory.annotation.Value("${bank.psp-return-base-url}") String pspReturnBaseUrl) {
         this.service = service;
+        this.pspReturnBaseUrl = pspReturnBaseUrl;
     }
 
     @GetMapping("/{paymentId}")
@@ -62,13 +65,10 @@ public class CardFormController {
         }
 
         if (result.transaction() != null) {
-            // Send callback to PSP (async in background)
             CardTransaction tx = result.transaction();
-            new Thread(() -> service.sendCallbackToPsp(tx)).start();
+            // Send callback to PSP synchronously before redirecting
+            service.sendCallbackToPsp(tx);
 
-            // Extract PSP return URL from the payment URL pattern
-            // PSP return URL format: replace /pay/ with /return/ and use the stan-based lookup
-            // The PSP return URL is communicated via the callback, so redirect to a known PSP endpoint
             String pspReturnUrl = derivePspReturnUrl(tx);
             return "redirect:" + pspReturnUrl;
         }
@@ -77,15 +77,7 @@ public class CardFormController {
         return "payment-error";
     }
 
-    /**
-     * Derive PSP return URL. The PSP's base URL is extracted from the callback URL.
-     * callback: http://psp:8000/api/bank-callback -> return: http://psp:8000/return/{paymentId}
-     */
     private String derivePspReturnUrl(CardTransaction tx) {
-        String callbackUrl = tx.getPspCallbackUrl();
-        // Extract base URL (everything before /api/)
-        int apiIndex = callbackUrl.indexOf("/api/");
-        String pspBaseUrl = apiIndex > 0 ? callbackUrl.substring(0, apiIndex) : "http://localhost:8000";
-        return pspBaseUrl + "/return/" + tx.getPaymentId();
+        return pspReturnBaseUrl + "/return/" + tx.getPaymentId();
     }
 }
