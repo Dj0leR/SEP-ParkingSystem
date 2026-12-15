@@ -1,0 +1,116 @@
+services:
+  parking:
+    container_name: parking
+    build: ./parking
+    ports: ["8080:8080"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/parking
+      DATABASE_USER: parking
+      DATABASE_PASSWORD: parking
+      PSP_URL: https://psp:8000
+      MERCHANT_ID: PARKING_SYSTEM
+      MERCHANT_PASSWORD: parking123
+      PARKING_BASE_URL: https://localhost:8090
+      PARKING_CERT: /certs/parking.crt
+      PARKING_KEY: /certs/parking.key
+      CA_CERT: /certs/ca.crt
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      db: { condition: service_healthy }
+      psp: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    networks: [edge, backend]
+
+  psp:
+    container_name: psp
+    build: ./psp
+    ports: ["8000:8000"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/psp
+      DATABASE_USER: psp
+      DATABASE_PASSWORD: psp
+      BANK_URL: https://bank:9443
+      CLIENT_CERT: /certs/psp-client.crt
+      CLIENT_KEY: /certs/psp-client.key
+      CA_CERT: /certs/ca.crt
+      PSP_CERT: /certs/psp.crt
+      PSP_KEY: /certs/psp.key
+      PSP_BASE_URL: https://localhost:8000
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      db: { condition: service_healthy }
+      bank: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    networks: [backend, partner]
+
+  db:
+    container_name: db
+    image: postgres:16-alpine
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      retries: 20
+    networks: [backend, bank-db]
+
+  bank:
+    container_name: bank
+    build: ./bank
+    ports: ["9443:9443"]
+    restart: unless-stopped
+    environment:
+      BANK_CERT: /certs/bank.crt
+      BANK_KEY: /certs/bank.key
+      CA_CERT: /certs/ca.crt
+      DATABASE_URL: jdbc:postgresql://db:5432/bank
+      DATABASE_USER: bank
+      DATABASE_PASSWORD: bank
+      BANK_BASE_URL: https://localhost:8000
+      PSP_CALLBACK_URL: https://psp:8000/api/bank-callback
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9443"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+    networks: [partner, bank-db]
+
+  parking-ui:
+    container_name: parking-ui
+    build: ./ui
+    ports: ["8090:443"]
+    depends_on:
+      parking: { condition: service_healthy }
+    volumes:
+      - ./certs:/certs:ro
+    networks: [edge, backend]
+
+networks:
+  edge: {}
+  backend: {}
+  partner: {}
+  bank-db: {}

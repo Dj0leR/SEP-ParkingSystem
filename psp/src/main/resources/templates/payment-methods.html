@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - PSP</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .payment-container { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.1); width: 100%; max-width: 440px; padding: 32px; }
+        .header { text-align: center; margin-bottom: 24px; }
+        .header h1 { font-size: 20px; color: #1a1a2e; margin-bottom: 4px; }
+        .header .subtitle { font-size: 13px; color: #888; }
+        .merchant-name { font-size: 16px; color: #333; text-align: center; margin-bottom: 8px; }
+        .amount-display { background: #f8f9fa; border-radius: 8px; padding: 16px; text-align: center; margin-bottom: 24px; }
+        .amount-display .amount { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+        .amount-display .currency { font-size: 14px; color: #888; }
+        .payment-methods { display: flex; flex-direction: column; gap: 12px; }
+        .payment-method { display: flex; align-items: center; gap: 12px; padding: 16px; border: 2px solid #e8e8e8; border-radius: 8px; cursor: pointer; transition: all 0.2s; background: none; width: 100%; text-align: left; font-size: 15px; }
+        .payment-method:hover { border-color: #2d3ab5; background: #f8f9ff; }
+        .payment-method .icon { font-size: 24px; }
+        .payment-method .label { font-weight: 600; color: #333; }
+        .payment-method .desc { font-size: 12px; color: #888; }
+        .payment-method:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+    <div class="payment-container">
+        <div class="header">
+            <h1>Payment Service Provider</h1>
+            <div class="subtitle">Choose a payment method</div>
+        </div>
+
+        <div class="merchant-name" th:text="${merchantName}">Merchant</div>
+
+        <div class="amount-display">
+            <div class="amount" th:text="${#numbers.formatDecimal(amount, 1, 2)}"></div>
+            <div class="currency" th:text="${currency}"></div>
+        </div>
+
+        <div class="payment-methods">
+            <form th:action="@{/pay/{id}/card(id=${transactionId})}" method="post" style="display:contents">
+                <button type="submit" class="payment-method">
+                    <span class="icon">&#128179;</span>
+                    <div>
+                        <div class="label">Card Payment</div>
+                        <div class="desc">Pay with Visa or MasterCard</div>
+                    </div>
+                </button>
+            </form>
+
+            <!-- Future payment methods (KT2) -->
+            <button class="payment-method" disabled>
+                <span class="icon">&#128242;</span>
+                <div>
+                    <div class="label">QR Code</div>
+                    <div class="desc">Coming soon</div>
+                </div>
+            </button>
+
+            <button class="payment-method" disabled>
+                <span class="icon">&#127760;</span>
+                <div>
+                    <div class="label">PayPal</div>
+                    <div class="desc">Coming soon</div>
+                </div>
+            </button>
+
+            <button class="payment-method" disabled>
+                <span class="icon">&#8383;</span>
+                <div>
+                    <div class="label">Cryptocurrency</div>
+                    <div class="desc">Coming soon</div>
+                </div>
+            </button>
+        </div>
+    </div>
+</body>
+</html>
